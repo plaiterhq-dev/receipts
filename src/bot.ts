@@ -89,7 +89,7 @@ async function handleShill(chatId: number, messageId: number, callerId: number |
     if (sig) setReceipt(id, sig);
     const receiptUrl = sig ? explorerTx(sig) : null;
 
-    const png = await renderCard({ facts: f, assessment: a, verdict: words.verdict, receiptSig: sig, cluster: CLUSTER })
+    const png = await renderCard({ facts: f, assessment: a, receiptSig: sig, cluster: CLUSTER })
       .catch((e) => { console.error("card render failed:", (e as Error).message); return null; });
     const sentPhoto = png && await bot.api.sendPhoto(chatId, new InputFile(png, `receipt-${f.symbol}.png`),
       { caption: renderCaption(f, a, words, geckoTerminalUrl(f.address), receiptUrl), parse_mode: "HTML", ...replyTo })

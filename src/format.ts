@@ -116,10 +116,10 @@ export function renderReply(f: TokenFacts, a: Assessment, w: Words, chartUrl: st
   return lines.join("\n");
 }
 
-/** Caption under the receipt image: the image holds the facts, the caption the words and links. */
+/** Caption under the receipt image: the image holds the numbers, the caption the words and links. */
 export function renderCaption(f: TokenFacts, a: Assessment, w: Words, chartUrl: string, receipt: string | null): string {
   const lv = LEVEL[a.level];
-  const lines = [`${lv.dot} <b>${lv.label}</b>  ·  <b>$${esc(f.symbol)}</b>`]; // the verdict is on the image
+  const lines = [`${lv.dot} <b>${lv.label}</b>  ·  <b>$${esc(f.symbol)}</b>`, `<i>${esc(w.verdict)}</i>`];
   if (w.notes.length) lines.push("", ...w.notes.map((n) => `💬 ${esc(n)}`));
   lines.push("", links([["Chart", chartUrl], ["Onchain receipt", receipt]]), footer);
   return lines.join("\n");

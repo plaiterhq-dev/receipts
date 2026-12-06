@@ -14,7 +14,7 @@ Telegram groups are where most long-tail Solana tokens get shilled. The person p
 
 ## What it does
 
-- **Instant check.** Any message with a Solana token address gets a card: a colored risk level, a one-line verdict, the price and value, then a list of checks with the red flags first. Every number comes from the Coingecko API and is formatted by code, not written by the model, so it can't be made up.
+- **Instant check.** Any message with a Solana token address gets a receipt card: an image with the token, its value and price, and a list of checks with the red flags first, over an illustration in the risk level's color. The caption under it has the colored level, a one-line verdict and up to two notes. Every number comes from the Coingecko API and is formatted by code, not written by the model, so it can't be made up.
 - **Follow-ups on a schedule.** At 24h and 7d (configurable) it replies to the original message with the price change since the post, how real liquidity, trading and holder share moved, and whether the risk level changed.
 - **`/receipts`.** Lists the tokens posted in the group in the last 30 days and how each one did since.
 - **`/check <address>`.** Checks a token on request, even one checked recently.
@@ -113,6 +113,7 @@ cp .env.example .env   # then fill in the keys
 | `ANTHROPIC_API_KEY` | An API key from the Claude Console |
 | `SOLANA_CLUSTER` | `devnet` (default) or `mainnet-beta`. Set `RECEIPTS_ONCHAIN=off` to skip receipts |
 | `SOLANA_RPC_URL` | Optional; a public RPC is used by default |
+| `CARD_THEME` | `dark` (default) or `light` receipt cards |
 
 ```bash
 npm run wallet            # creates the bot wallet (receipts-wallet.json, gitignored) and shows its address
@@ -128,6 +129,8 @@ Dev helpers:
 npm run check -- <token address>            # print the Coingecko facts for a token
 npm run try -- "<a chat message>" [--followup]  # see the bot's reply without Telegram
 npm run ledger [-- <wallet address>]          # rebuild a bot's track record from Solana
+npm run card -- <token address>               # render light and dark receipt cards to docs/cards/
+npm run card:assets                           # rebuild card backgrounds from the Figma exports in docs/design/
 ```
 
 Then add the bot to a group and post a token address.
@@ -143,6 +146,9 @@ Then add the bot to a group and post a token address.
 | [src/detect.ts](src/detect.ts) | Finds Solana token addresses in text |
 | [src/onchain.ts](src/onchain.ts) | Bot wallet, memo receipts, reading them back |
 | [src/store.ts](src/store.ts) | SQLite store for calls and follow-ups |
+| [src/card.ts](src/card.ts) | Draws the receipt card image (satori and resvg) |
+| [src/card-assets.ts](src/card-assets.ts) | Builds card backgrounds and icons from the Figma exports |
+| [docs/design/](docs/design/) | The card design, one SVG per risk level and theme |
 
 ## Not financial advice
 

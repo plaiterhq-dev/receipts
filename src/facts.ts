@@ -69,7 +69,8 @@ export async function getTokenFacts(address: string): Promise<TokenFacts | null>
 
   const dist = i.holders?.distribution_percentage;
   return {
-    address, name: a.name, symbol: a.symbol, checkedAt: new Date().toISOString(),
+    address, name: a.name, symbol: String(a.symbol ?? "").replace(/^\$+/, ""), // some tokens ship "$WIF" as the symbol
+    checkedAt: new Date().toISOString(),
     priceUsd: N(a.price_usd), fdvUsd: N(a.fdv_usd), marketCapUsd: N(a.market_cap_usd),
     volume24hUsd: N(a.volume_usd?.h24),
     realLiquidityUsd: sum((p) => (p.isCurve ? 0 : p.reserveUsd ?? 0)),
