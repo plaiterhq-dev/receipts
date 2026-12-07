@@ -17,7 +17,7 @@ const pathsOf = (svg: string) => [...svg.matchAll(/<path d="([^"]+)" fill="([^"]
 for (const file of readdirSync(SRC).filter((f) => /^\w+-(light|dark)\.svg$/.test(f))) {
   let svg = readFileSync(`${SRC}/${file}`, "utf8");
   // The three layers behind the panel: background colour, gradient, illustration.
-  const backdrop = [...svg.matchAll(/<rect (?:width="1080"|x="443")[^>]*\/>/g)].slice(0, 3).map((m) => m[0]).join("");
+  const backdrop = [...svg.matchAll(/<rect [^>]*\/>/g)].slice(0, 3).map((m) => m[0]).join("");
   svg = svg
     .replace(/<path d="[^"]+" fill="[^"]+"\/>\n?/g, "") // text and icons
     .replace(/<foreignObject[\s\S]*?<\/foreignObject>/, `<g clip-path="url(#panelClip)"><g filter="url(#panelBlur)">${backdrop}</g></g>`)

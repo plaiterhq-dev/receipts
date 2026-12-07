@@ -55,7 +55,7 @@ const when = (iso: string) => {
 };
 
 // Rough Inter Tight width per character, to shrink long tickers and names so they stay on one line.
-const roughWidth = (s: string, size: number, tracking: number) => s.length * size * (0.62 + tracking);
+const roughWidth = (s: string, size: number, tracking: number) => s.length * size * (0.6 + tracking);
 
 export interface CardInput { facts: TokenFacts; assessment: Assessment; receiptSig: string | null; cluster: string; theme?: Theme }
 
@@ -70,18 +70,20 @@ export async function renderCard(c: CardInput): Promise<Buffer> {
   els.push(text("receipts", { x: 135, capTop: 80, size: 40, color: ink, tracking: -0.035 }));
   els.push(text(when(f.checkedAt), { right: RIGHT, capTop: 80.2, size: 16, color: MUTED }));
 
-  // Ticker and name. 148px fits about six characters beside the name; longer tickers shrink.
+  // Ticker and name stay left of the illustration: in the design they end near x655, so 575px from
+  // the margin. Longer tickers shrink. The name is left out when it only repeats the ticker.
   const ticker = `$${f.symbol}`;
-  const name = f.name.length > 22 ? `${f.name.slice(0, 21)}…` : f.name;
+  const sameAsTicker = f.name.trim().toLowerCase() === f.symbol.toLowerCase();
+  const name = sameAsTicker ? "" : f.name.length > 14 ? `${f.name.slice(0, 13).trim()}…` : f.name;
   const nameSize = 40, nameTracking = -0.03, tickerTracking = -0.04;
-  const room = 900 - roughWidth(`/ ${name}`, nameSize, nameTracking) - 20;
-  const tickerSize = Math.max(64, Math.min(148, room / roughWidth(ticker, 1, tickerTracking)));
+  const room = 575 - (name ? roughWidth(`/ ${name}`, nameSize, nameTracking) + 21 : 0);
+  const tickerSize = Math.max(56, Math.min(148, room / roughWidth(ticker, 1, tickerTracking)));
   // The "$" top sits at y215 and its box 0.043em above that; the name's cap top is 15px lower at 148px.
   const DOLLAR = 0.043, NAME_DROP = 15;
   els.push(div({ position: "absolute", left: X, top: 215 - tickerSize * DOLLAR, alignItems: "flex-start", gap: 21 },
     div({ fontSize: tickerSize, lineHeight: 1, color: ink, letterSpacing: tickerTracking * tickerSize, whiteSpace: "nowrap" }, ticker),
-    div({ fontSize: nameSize, lineHeight: 1, color: MUTED, letterSpacing: nameTracking * nameSize, whiteSpace: "nowrap",
-      marginTop: NAME_DROP * (tickerSize / 148) + DOLLAR * tickerSize - CAP * nameSize }, `/ ${name}`)));
+    ...(name ? [div({ fontSize: nameSize, lineHeight: 1, color: MUTED, letterSpacing: nameTracking * nameSize, whiteSpace: "nowrap",
+      marginTop: NAME_DROP * (tickerSize / 148) + DOLLAR * tickerSize - CAP * nameSize }, `/ ${name}`)] : [])));
 
   // Value and price. Missing numbers show as "No data" in grey.
   const stat = (label: string, value: string, labelTop: number) => {
