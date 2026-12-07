@@ -46,8 +46,10 @@ It quietly skips messages that only mention a token in passing, wallet addresses
 
 | | |
 |---|---|
-| ![Reply to a dead token](docs/screenshots/dead-token.jpg) | ![Reply to a live token](docs/screenshots/live-token.jpg) |
-| ![Follow-up a few minutes later](docs/screenshots/follow-up.jpg) | ![Receipt on Solana Explorer](docs/screenshots/onchain-receipt.jpg) |
+| ![Receipt card for an established token: lower risk](docs/screenshots/lower-risk.jpg) | ![Receipt card for a minutes-old token: high risk](docs/screenshots/high-risk.jpg) |
+| ![Follow-ups 2 and 5 minutes after the post (demo schedule)](docs/screenshots/follow-up.jpg) | ![Receipt on Solana Explorer](docs/screenshots/onchain-receipt.jpg) |
+
+More cards, light and dark, are in [docs/cards/](docs/cards/).
 
 ## How Coingecko API is used
 
@@ -70,13 +72,13 @@ Every reply and follow-up links to the token's GeckoTerminal page, so readers ca
 ## How Solana is used
 
 - **Detecting tokens.** The bot finds Solana mint addresses (base58, 32 to 44 characters) in chat messages and ignores wrapped SOL, USDC, USDT and system programs ([src/detect.ts](src/detect.ts)).
-- **Tamper-proof receipts.** After each reply, the bot writes a memo transaction from its own wallet using `@solana/kit` and the SPL Memo program ([src/onchain.ts](src/onchain.ts)). A call receipt holds the token, the snapshot (price, FDV, real liquidity, 24h trades) and the one-line verdict. A follow-up receipt holds the change since the call and points to the call's transaction signature.
+- **Tamper-proof receipts.** For each check, the bot writes a memo transaction from its own wallet using `@solana/kit` and the SPL Memo program ([src/onchain.ts](src/onchain.ts)). A call receipt holds the token, the snapshot (price, FDV, real liquidity, 24h trades) and the one-line verdict. A follow-up receipt holds the change since the call and points to the call's transaction signature.
   ```
   receipts:v1 {"k":"call","g":"3d0420e33a","tok":"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263","sym":"Bonk","at":"2026-12-05T19:24:22.135Z","px":0.000001704567351,"fdv":149992147.836749,"liq":394454,"tr24":30247,"v":"Real market, top 10 wallets hold 40.8%"}
   ```
 - **Reading the record back.** `npm run ledger [-- <wallet>]` rebuilds every call and its follow-ups from `getSignaturesForAddress` alone, with no database. Anyone can run it against any Receipts wallet.
 - **Privacy.** No usernames or Telegram group ids go onchain. A group appears only as a 10-character keyed hash, so the same group's calls can be linked without revealing which group it is.
-- **Cost.** One receipt is one signature, about 0.000005 SOL. It runs on devnet by default; set `SOLANA_CLUSTER=mainnet-beta` for mainnet. The chain write happens after the reply is sent, so the group never waits on it, and a failed write never stops a reply.
+- **Cost.** One receipt is one signature, about 0.000005 SOL. It runs on devnet by default; set `SOLANA_CLUSTER=mainnet-beta` for mainnet. The chain write comes just before the reply, so the receipt's signature can be printed on the card. It adds a second or two, and a failed write never stops a reply: the card then says the receipt wasn't written.
 
 Demo bot wallet (devnet): [2QMyb9kENGSE5ETrBJseFDnRD2hkt3X6ydC7oAD7enoe](https://explorer.solana.com/address/2QMyb9kENGSE5ETrBJseFDnRD2hkt3X6ydC7oAD7enoe?cluster=devnet)
 
@@ -88,13 +90,16 @@ Telegram message ──► find Solana addresses ──► Coingecko facts (mark
                                                    ▼
                           Claude agent (can also pull price path, top holders)
                                                    │
-                     reply in the group ◄──────────┘
-                                │
-                                ├──► memo transaction on Solana (call receipt)
-                                └──► saved in SQLite ──► 24h / 7d timer ──► follow-up reply + follow-up receipt
+                                                   ▼
+                          fixed risk rules ──► memo transaction on Solana (call receipt)
+                                                   │
+                                                   ▼
+                          receipt card image + caption, posted as a reply in the group
+                                                   │
+                                                   └──► saved in SQLite ──► 24h / 7d timer ──► follow-up reply + follow-up receipt
 ```
 
-The card is built by code: the risk level and checks come from fixed rules, and every number is formatted from Coingecko data. Claude (`claude-opus-5-5`, through the Anthropic SDK's tool runner) returns JSON with only the verdict line and up to two notes. Its tools only return Coingecko data, and its instructions forbid any number that isn't in a tool result. It reports and never says buy or sell.
+The card is built by code: the risk level and checks come from fixed rules, every number is formatted from Coingecko data, and the image is drawn locally with satori and resvg from a Figma design ([docs/design/](docs/design/)). Claude (`claude-opus-5-5`, through the Anthropic SDK's tool runner) returns JSON with only the verdict line and up to two notes. Its tools only return Coingecko data, and its instructions forbid any number that isn't in a tool result. It reports and never says buy or sell.
 
 ## Run it
 
@@ -110,7 +115,7 @@ cp .env.example .env   # then fill in the keys
 |---|---|
 | `COINGECKO_API_KEY` | A Coingecko Pro API key (onchain endpoints) |
 | `TELEGRAM_BOT_TOKEN` | Create a bot with @BotFather, then send `/setprivacy` → Disable so it can see group messages |
-| `ANTHROPIC_API_KEY` | An API key from the Claude Console |
+| `ANTHROPIC_API_KEY` | Optional if you sign in with `ant auth login` (the Anthropic CLI); otherwise an API key from the Claude Console |
 | `SOLANA_CLUSTER` | `devnet` (default) or `mainnet-beta`. Set `RECEIPTS_ONCHAIN=off` to skip receipts |
 | `SOLANA_RPC_URL` | Optional; a public RPC is used by default |
 | `CARD_THEME` | `dark` (default) or `light` receipt cards |
